@@ -10,7 +10,10 @@ configs:
       type: git
       url: https://github.com/skynetops/skynet-platform.git
   rbac:
-    policy.default: role:readonly   # any authenticated GitHub user is read-only
+    policy.default: ""             # signed-in users get nothing unless listed below
+    scopes: "[groups, preferred_username]"
+    policy.csv: |
+      g, francesco2323, role:admin
   params:
     server.insecure: true        # TLS terminates at Traefik / Tailscale
   cm:
