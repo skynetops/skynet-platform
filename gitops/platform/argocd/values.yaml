@@ -4,14 +4,26 @@
 global:
   domain: argocd.localtest.me
 configs:
+  rbac:
+    policy.default: role:readonly   # any authenticated GitHub user is read-only
   params:
     server.insecure: true        # TLS terminates at Traefik / Tailscale
   cm:
     # Dex/OIDC SSO is added in a later change; admin login remains until then.
-    admin.enabled: true
+    admin.enabled: true          # break-glass; disable once SSO RBAC is proven
+    url: http://argocd.localtest.me:8080
+    oidc.config: |
+      name: GitHub (via Dex)
+      issuer: http://dex.localtest.me:8080
+      clientID: argocd
+      clientSecret: $argocd-oidc-secret:clientSecret
+      requestedScopes: [openid, profile, email, groups]
     application.resourceTrackingMethod: annotation
     timeout.reconciliation: 180s
 server:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 256Mi }

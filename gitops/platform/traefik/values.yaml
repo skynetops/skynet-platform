@@ -10,6 +10,7 @@ tolerations:
 ports:
   web:
     hostPort: 80
+    exposedPort: 8080   # in-cluster parity with host port 8080
   websecure:
     hostPort: 443
 service:

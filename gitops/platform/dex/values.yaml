@@ -1,0 +1,43 @@
+# Standalone Dex: GitHub login -> OIDC for Argo CD, Kargo and the portal.
+# Secrets come from the SealedSecret `dex-secrets` (see scripts/seal-oidc-secrets.sh).
+replicaCount: 1
+envFrom:
+  - secretRef:
+      name: dex-secrets
+config:
+  issuer: http://dex.localtest.me:8080
+  storage:
+    type: kubernetes
+    config:
+      inCluster: true
+  web:
+    http: 0.0.0.0:5556
+  oauth2:
+    skipApprovalScreen: true
+  enablePasswordDB: false
+  connectors:
+    - type: github
+      id: github
+      name: GitHub
+      config:
+        clientID: $GITHUB_CLIENT_ID
+        clientSecret: $GITHUB_CLIENT_SECRET
+        redirectURI: http://dex.localtest.me:8080/callback
+        loadAllGroups: false
+  staticClients:
+    - id: argocd
+      name: Argo CD
+      secretEnv: ARGOCD_CLIENT_SECRET
+      redirectURIs:
+        - http://argocd.localtest.me:8080/auth/callback
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: dex.localtest.me
+      paths:
+        - path: /
+          pathType: Prefix
+resources:
+  requests: { cpu: 25m, memory: 32Mi }
+  limits: { memory: 96Mi }

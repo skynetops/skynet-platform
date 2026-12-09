@@ -12,6 +12,7 @@ spec:
     - https://argoproj.github.io/argo-helm
     - https://traefik.github.io/charts
     - https://bitnami.github.io/sealed-secrets
+    - https://charts.dexidp.io
   destinations:
     - { server: https://kubernetes.default.svc, namespace: "*" }
   clusterResourceWhitelist:

@@ -9,6 +9,10 @@ terraform {
       source  = "hashicorp/helm"
       version = "~> 3.3"
     }
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 3.6"
+    }
   }
 }
 
@@ -92,5 +96,47 @@ resource "helm_release" "root_app" {
 
   lifecycle {
     ignore_changes = [values, version]
+  }
+}
+
+# Make *.localtest.me resolve to Traefik INSIDE the cluster, so Argo CD can reach
+# Dex at the same issuer URL the browser uses (http://dex.localtest.me:8080).
+provider "kubernetes" {
+  config_path = pathexpand(var.kubeconfig_path)
+}
+
+resource "kubernetes_config_map_v1_data" "coredns" {
+  metadata {
+    name      = "coredns"
+    namespace = "kube-system"
+  }
+  force = true
+  data = {
+    Corefile = <<-EOT
+      .:53 {
+          errors
+          health {
+             lameduck 5s
+          }
+          ready
+          rewrite name regex (.+)\.localtest\.me traefik.traefik.svc.cluster.local
+          kubernetes cluster.local in-addr.arpa ip6.arpa {
+             pods insecure
+             fallthrough in-addr.arpa ip6.arpa
+             ttl 30
+          }
+          prometheus :9153
+          forward . /etc/resolv.conf {
+             max_concurrent 1000
+          }
+          cache 30 {
+             disable success cluster.local
+             disable denial cluster.local
+          }
+          loop
+          reload
+          loadbalance
+      }
+    EOT
   }
 }
