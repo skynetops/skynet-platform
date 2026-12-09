@@ -72,7 +72,7 @@ else
   check "trivy (HIGH, CRITICAL)" "${TRIVY[@]}" --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 .
   check "gitleaks (history)" gitleaks git --redact --no-banner -v .
   # CRD kinds (Application, ClusterIssuer, ...) have no bundled schema and are skipped.
-  check "kubeconform"        kubeconform -strict -ignore-missing-schemas -summary gitops/apps gitops/platform/secrets
+  check "kubeconform"        kubeconform -strict -ignore-missing-schemas -summary gitops/apps gitops/platform/secrets gitops/platform/cert-manager/issuers
   check "actionlint"         actionlint -no-color
   check "actions pinned"     pins
 
