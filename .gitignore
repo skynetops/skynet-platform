@@ -1,0 +1,15 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+# Secrets
+*.pem
+*.key
+.env
+secrets/
+# Plain (unsealed) secrets must never be committed
+*.unsealed.yaml
+tfplan

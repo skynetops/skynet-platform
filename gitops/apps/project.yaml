@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Platform components managed from skynetops/skynet-platform
+  sourceRepos:
+    - https://github.com/skynetops/skynet-platform.git
+    - https://argoproj.github.io/argo-helm
+    - https://traefik.github.io/charts
+    - https://bitnami.github.io/sealed-secrets
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: "*" }
+  clusterResourceWhitelist:
+    - { group: "*", kind: "*" }
