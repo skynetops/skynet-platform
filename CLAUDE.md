@@ -1,0 +1,8 @@
+# skynet-platform
+
+## CI (`.github/workflows/pr-checks.yaml`, `scripts/ci/checks.sh`)
+- Only GitHub-owned actions are allowed (`terraform/github`). Pin each to a full commit SHA with the tag in a comment.
+- Other tools are binaries downloaded in `checks.sh`, pinned by version and sha256. Bump both by hand.
+- Trivy stays on v0.69.3 (known-safe). Never v0.69.4.
+- Gating: any failed check. Trivy gates on HIGH/CRITICAL; all severities go to code scanning.
+- The workflow never deploys; Argo CD does.
