@@ -31,3 +31,10 @@ providers:
 updateStrategy:
   type: Recreate      # hostPort 80/443 can't be bound by two pods on the single ingress node
   rollingUpdate: null
+# Dashboard on the internal "traefik" entrypoint only (no host port, no ingress):
+#   kubectl -n traefik port-forward deploy/traefik 9000:8080
+#   http://localhost:9000/dashboard/
+ingressRoute:
+  dashboard:
+    enabled: true
+    entryPoints: ["traefik"]
