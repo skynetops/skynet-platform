@@ -119,7 +119,7 @@ resource "kubernetes_config_map_v1_data" "coredns" {
              lameduck 5s
           }
           ready
-          rewrite name regex (.+)\.localtest\.me traefik.traefik.svc.cluster.local
+          rewrite stop name regex (.+)\.localtest\.me traefik.traefik.svc.cluster.local answer auto
           kubernetes cluster.local in-addr.arpa ip6.arpa {
              pods insecure
              fallthrough in-addr.arpa ip6.arpa
