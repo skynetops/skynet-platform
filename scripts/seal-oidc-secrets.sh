@@ -8,8 +8,9 @@ export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/kind-local.yaml}"
 OUT=gitops/platform/secrets
 CTRL=(--controller-name sealed-secrets-controller --controller-namespace kube-system --format yaml)
 
-read -r -p "GitHub OAuth app Client ID: " GH_ID
-read -r -s -p "GitHub OAuth app Client Secret (hidden): " GH_SECRET; echo
+# Non-interactive: export GH_ID and GH_SECRET first. Otherwise prompt.
+if [ -z "${GH_ID:-}" ]; then read -r -p "GitHub OAuth app Client ID: " GH_ID; fi
+if [ -z "${GH_SECRET:-}" ]; then read -r -s -p "GitHub OAuth app Client Secret (hidden): " GH_SECRET; echo; fi
 ARGOCD_SECRET="$(openssl rand -hex 24)"
 
 kubectl create secret generic dex-secrets -n dex \
