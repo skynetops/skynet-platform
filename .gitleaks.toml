@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+# SealedSecret ciphertext is safe to commit. Both conditions must match, so a
+# plain-text secret in the same folder is still reported.
+[[allowlists]]
+description = "SealedSecret ciphertext"
+condition = "AND"
+paths = ['''^gitops/platform/secrets/.*\.yaml$''']
+regexes = ['''^Ag[A-Za-z0-9+/=]{200,}$''']

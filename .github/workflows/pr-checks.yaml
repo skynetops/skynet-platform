@@ -15,6 +15,11 @@ concurrency:
 
 jobs:
   checks:
+    name: ${{ matrix.group }}
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [terraform, security]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -28,7 +33,9 @@ jobs:
           persist-credentials: false
 
       - name: Run checks
-        run: scripts/ci/checks.sh
+        run: scripts/ci/checks.sh "$GROUP"
+        env:
+          GROUP: ${{ matrix.group }}
 
       - name: Job summary
         if: always()
@@ -45,12 +52,14 @@ jobs:
       - name: Comment findings on the PR
         if: always() && hashFiles('reports/summary.md') != '' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          GROUP: ${{ matrix.group }}
         with:
           script: |
             const body = require('fs').readFileSync('reports/summary.md', 'utf8').slice(0, 60000);
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
-            const old = comments.find(c => c.user.type === 'Bot' && c.body.startsWith('<!-- pr-checks -->'));
+            const old = comments.find(c => c.user.type === 'Bot' && c.body.startsWith(`<!-- pr-checks:${process.env.GROUP} -->`));
             if (old) await github.rest.issues.updateComment({ owner, repo, comment_id: old.id, body });
             else await github.rest.issues.createComment({ owner, repo, issue_number, body });

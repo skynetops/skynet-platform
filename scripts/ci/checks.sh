@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # PR checks for skynet-platform (Linux amd64). Tools are pinned by version AND
 # sha256. Every check runs even if an earlier one fails.
-# Writes reports/summary.md and reports/trivy.sarif; exits 1 if any check fails.
+# Usage: checks.sh terraform|security
+# Writes reports/summary.md (security also trivy.sarif); exits 1 if any check fails.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"; OUT="$ROOT/reports"; BIN="$(mktemp -d)"
+GROUP="${1:?usage: checks.sh terraform|security}"
+case "$GROUP" in terraform|security) ;; *) echo "unknown group: $GROUP" >&2; exit 2 ;; esac
 mkdir -p "$OUT"; export PATH="$BIN:$PATH"
 
 # get <url> <sha256> <member>
@@ -58,27 +61,44 @@ argocd_version() {
   echo "terraform=$tf application=$app"; [ -n "$tf" ] && [ "$tf" = "$app" ]
 }
 
-check "terraform fmt"      terraform fmt -check -recursive -diff -no-color terraform
-check "terraform validate" tf_validate
-check "tflint"             tflint --recursive --no-color
-check "trivy (HIGH, CRITICAL misconfig and secrets)" \
-  trivy fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs reports --skip-dirs '**/.terraform' --no-progress .
-check "gitleaks (history)" gitleaks git --redact --no-banner .
-# CRD kinds (Application, ClusterIssuer, ...) have no bundled schema and are skipped.
-check "kubeconform"        kubeconform -strict -ignore-missing-schemas -summary gitops/apps gitops/platform/secrets
-check "actionlint"         actionlint -no-color
-check "actions pinned"     pins
-check "argocd chart version in sync" argocd_version
+TRIVY=(trivy fs --skip-dirs reports --skip-dirs '**/.terraform' --no-progress --skip-version-check)
+FINDINGS=""
+if [ "$GROUP" = terraform ]; then
+  check "terraform fmt"      terraform fmt -check -recursive -diff -no-color terraform
+  check "terraform validate" tf_validate
+  check "tflint"             tflint --recursive --no-color
+  check "argocd chart version in sync" argocd_version
+else
+  check "trivy (HIGH, CRITICAL)" "${TRIVY[@]}" --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 .
+  check "gitleaks (history)" gitleaks git --redact --no-banner -v .
+  # CRD kinds (Application, ClusterIssuer, ...) have no bundled schema and are skipped.
+  check "kubeconform"        kubeconform -strict -ignore-missing-schemas -summary gitops/apps gitops/platform/secrets
+  check "actionlint"         actionlint -no-color
+  check "actions pinned"     pins
 
-# Full findings (all severities) for the Security tab and PR annotations.
-trivy fs --scanners misconfig,secret --skip-dirs reports --skip-dirs '**/.terraform' --no-progress \
-  --format sarif --output "$OUT/trivy.sarif" . >/dev/null 2>&1
+  # All severities: table in the PR comment, SARIF for annotations and the Security tab.
+  "${TRIVY[@]}" --scanners misconfig,secret --format json --output "$OUT/trivy.json" . >/dev/null 2>&1 &&
+    "${TRIVY[@]}" --scanners misconfig,secret --format sarif --output "$OUT/trivy.sarif" . >/dev/null 2>&1 ||
+    { FAILED=1; ROWS+="| trivy report | ❌ fail |"$'\n'; }
+  if [ -f "$OUT/trivy.json" ]; then
+    FINDINGS="$(jq -r '
+      [ .Results[]? | .Target as $t
+        | ((.Misconfigurations // [])[] | {s: .Severity, id: .ID, at: "\($t):\(.CauseMetadata.StartLine // 0)", title: .Title}),
+          ((.Secrets // [])[]           | {s: .Severity, id: .RuleID, at: "\($t):\(.StartLine)", title: .Title}) ]
+      | sort_by({CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3}[.s] // 4)
+      | if length == 0 then "No findings."
+        else "| Severity | ID | Location | Finding |\n|---|---|---|---|\n"
+             + (map("| \(.s) | \(.id) | `\(.at)` | \(.title | gsub("\\|"; "/")) |") | join("\n"))
+        end' "$OUT/trivy.json")"
+  fi
+fi
 
 {
-  echo "<!-- pr-checks -->"
-  echo "## PR checks"; echo
+  echo "<!-- pr-checks:$GROUP -->"
+  echo "## PR checks: $GROUP"; echo
   echo "| Check | Result |"; echo "|---|---|"
   printf '%s' "$ROWS"
   printf '%s' "$DETAILS"
+  [ -z "$FINDINGS" ] || printf '\n### Trivy findings\n\n%s\n' "$FINDINGS"
 } > "$OUT/summary.md"
 exit $FAILED
