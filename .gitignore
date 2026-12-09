@@ -10,6 +10,8 @@ crash.log
 *.key
 .env
 secrets/
+# ...except the directory holding ENCRYPTED SealedSecrets
+!gitops/platform/secrets/
 # Plain (unsealed) secrets must never be committed
 *.unsealed.yaml
 tfplan
