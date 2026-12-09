@@ -22,3 +22,7 @@ ingressClass:
 resources:
   requests: { cpu: 50m, memory: 64Mi }
   limits: { memory: 192Mi }
+providers:
+  kubernetesIngress:
+    publishedService:
+      enabled: true   # fills Ingress status so Argo CD reports Healthy
