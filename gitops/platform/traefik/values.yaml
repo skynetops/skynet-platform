@@ -25,4 +25,6 @@ resources:
 providers:
   kubernetesIngress:
     publishedService:
-      enabled: true   # fills Ingress status so Argo CD reports Healthy
+      enabled: false
+    ingressEndpoint:
+      ip: 127.0.0.1   # kind has no LoadBalancer; fills Ingress status so Argo CD reports Healthy
