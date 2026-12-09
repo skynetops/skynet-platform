@@ -8,3 +8,7 @@
 - Exceptions need a written reason: `.gitleaks.toml`, `#trivy:ignore` in Terraform.
 - Gating: any failed check. Trivy gates on HIGH/CRITICAL; all severities go to code scanning.
 - The workflow never deploys; Argo CD does.
+
+## Authorship
+- Always mark generated work: commits end with the `Co-Authored-By: Claude` line, PR descriptions with `Generated with [Claude Code](https://claude.com/claude-code)`.
+- Code owner: `@francesco2323` (`.github/CODEOWNERS`).
