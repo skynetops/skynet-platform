@@ -34,6 +34,10 @@ provider "github" {
   owner = var.owner
 }
 
+# Public on purpose (portfolio repo). Vulnerability alerts are enabled by the
+# github_repository_vulnerability_alerts resource below.
+#trivy:ignore:GIT-0001
+#trivy:ignore:GIT-0003
 resource "github_repository" "platform" {
   name                        = var.repo_name
   description                 = "Local-first Kubernetes platform: Terraform + Argo CD + Kargo + Sealed Secrets + Dex OIDC"
