@@ -4,6 +4,11 @@
 global:
   domain: argocd.localtest.me
 configs:
+  # Public repo, no credential needed; declared so it shows under Settings > Repositories.
+  repositories:
+    skynet-platform:
+      type: git
+      url: https://github.com/skynetops/skynet-platform.git
   rbac:
     policy.default: role:readonly   # any authenticated GitHub user is read-only
   params:
