@@ -31,11 +31,3 @@ providers:
 updateStrategy:
   type: Recreate      # hostPort 80/443 can't be bound by two pods on the single ingress node
   rollingUpdate: null
-ingressRoute:
-  dashboard:
-    enabled: true
-    entryPoints: ["web"]
-    matchRule: Host(`traefik.localtest.me`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
-updateStrategy:
-  type: Recreate      # hostPort 80/443 can't be bound by two pods on the single ingress node
-  rollingUpdate: null

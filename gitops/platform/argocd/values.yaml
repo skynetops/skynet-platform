@@ -5,10 +5,7 @@ global:
   domain: argocd.localtest.me
 configs:
   rbac:
-    policy.default: ""             # signed-in users get nothing unless listed below
-    scopes: "[groups, preferred_username]"
-    policy.csv: |
-      g, francesco2323, role:admin
+    policy.default: role:readonly   # any authenticated GitHub user is read-only
   params:
     server.insecure: true        # TLS terminates at Traefik / Tailscale
   cm:
