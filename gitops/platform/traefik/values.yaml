@@ -28,3 +28,6 @@ providers:
       enabled: false
     ingressEndpoint:
       ip: 127.0.0.1   # kind has no LoadBalancer; fills Ingress status so Argo CD reports Healthy
+updateStrategy:
+  type: Recreate      # hostPort 80/443 can't be bound by two pods on the single ingress node
+  rollingUpdate: null
