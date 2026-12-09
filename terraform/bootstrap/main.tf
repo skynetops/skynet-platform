@@ -9,10 +9,6 @@ terraform {
       source  = "hashicorp/helm"
       version = "~> 3.3"
     }
-    kubernetes = {
-      source  = "hashicorp/kubernetes"
-      version = "~> 3.6"
-    }
   }
 }
 
@@ -43,10 +39,6 @@ provider "helm" {
   }
 }
 
-provider "kubernetes" {
-  config_path = pathexpand(var.kubeconfig_path)
-}
-
 resource "helm_release" "argocd" {
   name             = "argocd"
   namespace        = "argocd"
@@ -64,32 +56,41 @@ resource "helm_release" "argocd" {
   }
 }
 
-resource "kubernetes_manifest" "root_app" {
+# Root app-of-apps, created via the official argocd-apps chart so no CRD is
+# needed at plan time. Argo CD owns everything under gitops/apps from here on.
+resource "helm_release" "root_app" {
+  name       = "root"
+  namespace  = "argocd"
+  repository = "https://argoproj.github.io/argo-helm"
+  chart      = "argocd-apps"
+  version    = "2.0.10"
   depends_on = [helm_release.argocd]
-  manifest = {
-    apiVersion = "argoproj.io/v1alpha1"
-    kind       = "Application"
-    metadata = {
-      name       = "root"
-      namespace  = "argocd"
-      finalizers = ["resources-finalizer.argocd.argoproj.io"]
-    }
-    spec = {
-      project = "default"
-      source = {
-        repoURL        = var.repo_url
-        targetRevision = var.target_revision
-        path           = "gitops/apps"
-        directory      = { recurse = false }
-      }
-      destination = {
-        server    = "https://kubernetes.default.svc"
-        namespace = "argocd"
-      }
-      syncPolicy = {
-        automated   = { prune = true, selfHeal = true }
-        syncOptions = ["CreateNamespace=true"]
+
+  values = [yamlencode({
+    applications = {
+      root = {
+        namespace  = "argocd"
+        project    = "default"
+        finalizers = ["resources-finalizer.argocd.argoproj.io"]
+        source = {
+          repoURL        = var.repo_url
+          targetRevision = var.target_revision
+          path           = "gitops/apps"
+          directory      = { recurse = false }
+        }
+        destination = {
+          server    = "https://kubernetes.default.svc"
+          namespace = "argocd"
+        }
+        syncPolicy = {
+          automated   = { prune = true, selfHeal = true }
+          syncOptions = ["CreateNamespace=true"]
+        }
       }
     }
+  })]
+
+  lifecycle {
+    ignore_changes = [values, version]
   }
 }
